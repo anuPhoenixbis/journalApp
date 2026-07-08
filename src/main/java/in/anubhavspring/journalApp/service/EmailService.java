@@ -22,6 +22,7 @@ public class EmailService {
             mailSender.send(mail);
         } catch (Exception e) {
             log.error("Exception while sendEmail",e);
+            throw new RuntimeException("Failed to send email to "+to,e);
         }
     }
 
