@@ -1,6 +1,8 @@
 package in.anubhavspring.journalApp.service;
 
 import in.anubhavspring.journalApp.api.response.WeatherResponse;
+import in.anubhavspring.journalApp.cache.AppCache;
+import in.anubhavspring.journalApp.constants.Placeholders;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
@@ -14,18 +16,25 @@ public class WeatherService {
 
     @Value("${weatherstack.api.key}")
     private String apiKey;
+    //never keep an apikey or other credentials as static as they are defined once per class and not per instance created
+//    thus when we hit the 2nd req the apikey hits null as its was used in the 1st instance
 
-    private static final String API = "https://api.weatherstack.com/current?access_key=API_KEY&query=CITY";
+
+    @Autowired
+    private AppCache cache;
+//    we should put these in db call from there for security reason, but now we have no latency as they are situated right within our code
+//    but within db we will experience latency as each call will separately call the url
+//    we can cache it using the application cache in the client side that is a better alternative
 
     @Autowired
     private RestTemplate restTemplate;
 //    used to config and our api requests seamlessly
 
     public WeatherResponse getWeather(String city){
-//        String finalApi = API.replace("CITY",city).replace("API_KEY",apiKey);
+        String weatherApi = cache.cache.get(AppCache.keys.WEATHER_API.toString()).replace(Placeholders.CITY,city).replace(Placeholders.API_KEY,apiKey);
 //        better uri component
             String finalApi = UriComponentsBuilder
-                    .fromHttpUrl("https://api.weatherstack.com/current")
+                    .fromHttpUrl(weatherApi)
                     .queryParam("access_key",apiKey)
                     .queryParam("query",city)
                     .build(true)

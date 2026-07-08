@@ -26,6 +26,9 @@ public class User {
     @NonNull
     private String password;
 
+    private String email;//optional field
+    private boolean sentimentAnalysis;//whether the user opted in for sentiment analysis or not
+
 //    to establish a relationship b/w the journalEntries of a particular user
     @DBRef
     private List<JournalEntry> journalEntries = new ArrayList<>();
