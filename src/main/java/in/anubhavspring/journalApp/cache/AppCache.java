@@ -25,6 +25,8 @@ public class AppCache {
 //    this postConstruct annotated method gets initialized and cache on the client side
 //    so if pass in those API db call here they on startup there is a bit of latency as the db is being made and cached
 //    after that the API url is reused from the cache of the client
+
+//    refresh this cache every passing of certain time using cron as after all its cache we have to refresh is after some time
     @PostConstruct
     public void init(){
         cache = new HashMap<>();//to avoid dupe keys re-initialize here

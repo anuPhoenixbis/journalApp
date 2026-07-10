@@ -1,0 +1,72 @@
+package in.anubhavspring.journalApp.scheduler;
+
+import in.anubhavspring.journalApp.cache.AppCache;
+import in.anubhavspring.journalApp.entity.JournalEntry;
+import in.anubhavspring.journalApp.entity.User;
+import in.anubhavspring.journalApp.enums.Sentiment;
+import in.anubhavspring.journalApp.repository.UserRepoImplementation;
+import in.anubhavspring.journalApp.service.EmailService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Component
+public class UserScheduler {
+
+    @Autowired
+    private EmailService emailService;
+
+    @Autowired
+    private UserRepoImplementation userRepo;
+
+    @Autowired
+    private AppCache appCache;
+
+    @Scheduled(cron = "0 0 17 * * SUN")
+    public void fetchUsersAndSendMail(){
+        List<User> users = userRepo.getUserForSA();
+        for(User user : users){
+            List<JournalEntry> journalEntries = user.getJournalEntries();//fetch the journal entries for each user to do the SA
+            List<Sentiment> filteredEntries = journalEntries
+                    .stream()
+                    .filter(x->x.getDate().isAfter(LocalDateTime.now().minus(7, ChronoUnit.DAYS)))
+                    .map(x->x.getSentiment())
+                    .collect(Collectors.toList());
+//            filtered entries which is written from now to 7 days ago and just get there content
+
+//            join and create a single string to be passed in the SA model
+//            String entry = String.join(" ",filteredEntries);
+//
+//            String sentiment =  sentimentAnalysisService.getSentiment(entry);//get the sentiment from the model
+
+//            to get the sentiment which appeared the most
+            Map<Sentiment,Integer> sentimentCounts = new HashMap<>();
+            for(Sentiment sentiment : filteredEntries){
+                if(sentiment!=null) sentimentCounts.put(sentiment,sentimentCounts.getOrDefault(sentiment,0)+1);
+            }
+
+            if (sentimentCounts.isEmpty()) {
+                continue;
+            }
+
+            Sentiment mostFrequentSentiment = Collections.max(sentimentCounts.entrySet(), Map.Entry.comparingByValue()).getKey();
+
+//            pass the email to the users
+            if(mostFrequentSentiment != null) emailService.sendMail(user.getEmail(), "Sentiment for last 7 days", mostFrequentSentiment.name());
+        }
+    }
+
+//    refresh the cache using cron jobs
+    @Scheduled(cron = "0 */10 * * * *")
+    public void clearAppCache(){
+        appCache.init();//re-loads the cache
+    }
+}
