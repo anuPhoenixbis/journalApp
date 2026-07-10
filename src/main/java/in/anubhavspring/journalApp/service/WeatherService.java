@@ -30,7 +30,17 @@ public class WeatherService {
     private RestTemplate restTemplate;
 //    used to config and our api requests seamlessly
 
+    @Autowired
+    private RedisService redisService;
+
     public WeatherResponse getWeather(String city){
+//        we pass the key along with the city and get class of what kind of object we require
+        WeatherResponse weatherResponse = redisService.get("weather_of_"+city, WeatherResponse.class);
+
+//        first check the cache if present otherwise we hit the api
+        if(weatherResponse!=null){
+            return weatherResponse;
+        }
         String weatherApi = cache.cache.get(AppCache.keys.WEATHER_API.toString()).replace(Placeholders.CITY,city).replace(Placeholders.API_KEY,apiKey);
 //        better uri component
             String finalApi = UriComponentsBuilder
@@ -48,6 +58,9 @@ public class WeatherService {
         try{
             ResponseEntity<WeatherResponse> response = restTemplate.exchange(finalApi, HttpMethod.GET,null, WeatherResponse.class);//pass in our api url, http method type, request entity and finally our POJO class
 
+            if(response.getStatusCode().is2xxSuccessful()){
+                redisService.set("weather_of_"+city, response.getBody(),300l);
+            }
             return response.getStatusCode().is2xxSuccessful() ? response.getBody() : null;
         } catch (Exception e) {
             return null;
