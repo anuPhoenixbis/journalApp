@@ -1,5 +1,6 @@
 package in.anubhavspring.journalApp.entity;
 
+import in.anubhavspring.journalApp.enums.Sentiment;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
@@ -24,6 +25,7 @@ public class JournalEntry {
     @NonNull
     private String title;
     private String content;
+    private Sentiment sentiment;
 }
 
 //lombok helps us replace boilerplate code with annotations like it remove getters,
