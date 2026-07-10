@@ -6,6 +6,7 @@ import in.anubhavspring.journalApp.entity.User;
 import in.anubhavspring.journalApp.enums.Sentiment;
 import in.anubhavspring.journalApp.repository.UserRepoImplementation;
 import in.anubhavspring.journalApp.service.EmailService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Component
 public class UserScheduler {
 
@@ -30,14 +32,15 @@ public class UserScheduler {
     @Autowired
     private AppCache appCache;
 
-    @Scheduled(cron = "0 0 17 * * SUN")
+    @Scheduled(cron = "0 0 17 * * SUN", zone = "Asia/Kolkata")
     public void fetchUsersAndSendMail(){
         List<User> users = userRepo.getUserForSA();
+        LocalDateTime cutoff = LocalDateTime.now().minus(7,ChronoUnit.DAYS);
         for(User user : users){
             List<JournalEntry> journalEntries = user.getJournalEntries();//fetch the journal entries for each user to do the SA
             List<Sentiment> filteredEntries = journalEntries
                     .stream()
-                    .filter(x->x.getDate().isAfter(LocalDateTime.now().minus(7, ChronoUnit.DAYS)))
+                    .filter(x->x.getDate()!=null && x.getDate().isAfter(cutoff))
                     .map(x->x.getSentiment())
                     .collect(Collectors.toList());
 //            filtered entries which is written from now to 7 days ago and just get there content
@@ -60,12 +63,18 @@ public class UserScheduler {
             Sentiment mostFrequentSentiment = Collections.max(sentimentCounts.entrySet(), Map.Entry.comparingByValue()).getKey();
 
 //            pass the email to the users
-            if(mostFrequentSentiment != null) emailService.sendMail(user.getEmail(), "Sentiment for last 7 days", mostFrequentSentiment.name());
+            if(mostFrequentSentiment != null){
+                try{
+                    emailService.sendMail(user.getEmail(), "Sentiment for last 7 days", mostFrequentSentiment.name());
+                } catch (Exception e) {
+                    log.error("Failed to send mail for last 7 days to {}", user.getEmail(), e);
+                }
+            }
         }
     }
 
 //    refresh the cache using cron jobs
-    @Scheduled(cron = "0 */10 * * * *")
+    @Scheduled(cron = "0 */10 * * * *", zone = "Asia/Kolkata")
     public void clearAppCache(){
         appCache.init();//re-loads the cache
     }
