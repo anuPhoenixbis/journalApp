@@ -44,7 +44,7 @@ public class WeatherService {
         String weatherApi = cache.cache.get(AppCache.keys.WEATHER_API.toString()).replace(Placeholders.CITY,city).replace(Placeholders.API_KEY,apiKey);
 //        better uri component
             String finalApi = UriComponentsBuilder
-                    .fromHttpUrl(weatherApi)
+                    .fromUriString(weatherApi)
                     .queryParam("access_key",apiKey)
                     .queryParam("query",city)
                     .build(true)
