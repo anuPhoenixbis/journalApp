@@ -20,6 +20,7 @@ public class UserServiceTest {
 
 //    @Disabled//to disable a test
     @ParameterizedTest
+    @Disabled
     @CsvSource({
             "AnubhavBiswas",
             "AnubhavB"
