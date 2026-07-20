@@ -1,0 +1,29 @@
+#spring.application.name=journalApp
+#spring.data.mongodb.uri=mongodb+srv://anubhavbiswas25:Anubhav0224@cluster0.hkpf4kd.mongodb.net/?appName=Cluster0
+#spring.data.mongodb.database=journalDB
+#spring.data.mongodb.auto-index-creation=true
+##automatically indexes the Users.username as they are unique
+#spring.main.allow-circular-references=true
+##so that circular-references aren't hindered in the springSecurity file of passwordEncoder()
+#
+##security logs
+#logging.level.org.springframework.security=DEBUG
+#
+##this is just like .env files <K,V>
+
+spring:
+  application:
+    name: jorunalApp
+  data:
+    mongodb:
+      uri: ${MONGO_URI}
+      database: journalDB
+      auto-index-creation: true
+  main:
+    allow-circular-references: true
+
+server:
+  port: 8080 #only change is done here we just changed the port for server from 8080 to 8081
+#  servlet:
+#    context-path: /journal
+#    the start of any endpoint should be from /journal
