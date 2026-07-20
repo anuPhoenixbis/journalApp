@@ -60,9 +60,13 @@ public class PublicController {
         String jwt = jwtUtil.generateToken(userDetails.getUsername());
         return new ResponseEntity<>(jwt,HttpStatus.OK);
 
-        }catch(Exception e){
-            log.error("Exception occurred while trying to authenticate the user", e);
-            return new ResponseEntity<>("Incorrect username or password",HttpStatus.BAD_REQUEST);
+        } catch (org.springframework.security.core.AuthenticationException e) {
+            log.warn("Authentication Failed for user {}", user.getUsername());
+            return new ResponseEntity<>("Incorrect username or password", HttpStatus.BAD_REQUEST);
+        }
+        catch(Exception e){
+            log.error("Exception occurred during login", e);
+            return new ResponseEntity<>("Login failed",HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

@@ -71,10 +71,10 @@ public class UserScheduler {
             if(mostFrequentSentiment != null){
                 try{
 //                    using kafka brokers to send the email
-                    SentimentData sentimentData = SentimentData.builder().email(user.getEmail()).sentiment("Sentiment for last 7 days"+mostFrequentSentiment.name()).build();
+                    SentimentData sentimentData = SentimentData.builder().email(user.getEmail()).sentiment("Sentiment for last 7 days: "+mostFrequentSentiment.name()).build();
                     try{
                         //if kafka fails we use regular emailService as a fallback
-                        kafkaTemplate.send("weekly_sentiments",sentimentData.getEmail(),sentimentData);
+                        kafkaTemplate.send("weekly_sentiments",sentimentData.getEmail(),sentimentData).get();//get() allows us to await the kafka synchronously so the fallback is triggered only when its needed to
 
                     }catch (Exception e){
                         emailService.sendMail(sentimentData.getEmail(),"Sentiment for last 7 days", sentimentData.getSentiment());
