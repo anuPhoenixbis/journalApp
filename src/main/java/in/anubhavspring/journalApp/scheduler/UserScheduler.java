@@ -4,10 +4,12 @@ import in.anubhavspring.journalApp.cache.AppCache;
 import in.anubhavspring.journalApp.entity.JournalEntry;
 import in.anubhavspring.journalApp.entity.User;
 import in.anubhavspring.journalApp.enums.Sentiment;
+import in.anubhavspring.journalApp.model.SentimentData;
 import in.anubhavspring.journalApp.repository.UserRepoImplementation;
 import in.anubhavspring.journalApp.service.EmailService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -24,13 +26,16 @@ import java.util.stream.Collectors;
 public class UserScheduler {
 
     @Autowired
-    private EmailService emailService;
-
-    @Autowired
     private UserRepoImplementation userRepo;
 
     @Autowired
     private AppCache appCache;
+
+    @Autowired
+    private EmailService emailService;
+
+    @Autowired
+    private KafkaTemplate<String, SentimentData> kafkaTemplate;
 
     @Scheduled(cron = "0 0 17 * * SUN", zone = "Asia/Kolkata")
     public void fetchUsersAndSendMail(){
@@ -65,9 +70,17 @@ public class UserScheduler {
 //            pass the email to the users
             if(mostFrequentSentiment != null){
                 try{
-                    emailService.sendMail(user.getEmail(), "Sentiment for last 7 days", mostFrequentSentiment.name());
+//                    using kafka brokers to send the email
+                    SentimentData sentimentData = SentimentData.builder().email(user.getEmail()).sentiment("Sentiment for last 7 days: "+mostFrequentSentiment.name()).build();
+                    try{
+                        //if kafka fails we use regular emailService as a fallback
+                        kafkaTemplate.send("weekly_sentiments",sentimentData.getEmail(),sentimentData).get();//get() allows us to await the kafka synchronously so the fallback is triggered only when its needed to
+
+                    }catch (Exception e){
+                        emailService.sendMail(sentimentData.getEmail(),"Sentiment for last 7 days", sentimentData.getSentiment());
+                    }
                 } catch (Exception e) {
-                    log.error("Failed to send mail for last 7 days to {}", user.getEmail(), e);
+                    log.error("Failed to send mail for last 7 days to {}", user.getEmail(), e);//sending email using kafka brokers
                 }
             }
         }
